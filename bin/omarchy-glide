@@ -17,7 +17,7 @@ stop_session() {
 }
 
 restore_sw_indicator() {
-    if [ -x /opt/superwhisper/bin/superwhisper-indicator ] && ! pgrep -x superwhisper-indicator >/dev/null 2>&1; then
+    if [ -x /opt/superwhisper/bin/superwhisper-indicator ] && ! pgrep -f /opt/superwhisper/bin/superwhisper-indicator >/dev/null 2>&1; then
         nohup /opt/superwhisper/bin/superwhisper-indicator >/dev/null 2>&1 &
     fi
 }
@@ -42,7 +42,7 @@ case "${1:-demo}" in
         rm -f /tmp/omarchy-glide-ws
         ensure_overlay
         # Hide Superwhisper blue glow indicator while Omarchy Glide is active
-        pkill -x superwhisper-indicator 2>/dev/null || true
+        pkill -f /opt/superwhisper/bin/superwhisper-indicator 2>/dev/null || true
         if command -v superwhisper >/dev/null 2>&1; then
             superwhisper start >/dev/null 2>&1 &
         fi
