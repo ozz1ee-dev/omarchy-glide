@@ -9,6 +9,7 @@ import urllib.request
 
 HOME = os.path.expanduser("~")
 OVERLAY_FILE = "/tmp/omarchy-glide-overlay.json"
+HISTORY_FILE = "/tmp/omarchy-glide-history.json"
 CONFIG_FILE = os.path.join(HOME, ".config/omarchy-glide/config.json")
 
 DEFAULT_CONFIG = {
@@ -97,6 +98,29 @@ def needs_screenshot(prompt):
     p = prompt.lower()
     return any(w in p for w in VISUAL_HINTS)
 
+
+def load_history():
+    try:
+        if os.path.exists(HISTORY_FILE):
+            return json.load(open(HISTORY_FILE, "r", encoding="utf-8"))[-6:]
+    except Exception:
+        pass
+    return []
+
+def append_history(user_prompt, action_line):
+    try:
+        h = load_history()
+        if h and h[-1].get("prompt") == user_prompt:
+            h[-1].setdefault("actions", []).append(action_line)
+            h[-1]["actions"] = h[-1]["actions"][-8:]
+        else:
+            h.append({"prompt": user_prompt, "actions": [action_line]})
+            h = h[-6:]
+        with open(HISTORY_FILE, "w", encoding="utf-8") as f:
+            json.dump(h, f, ensure_ascii=False)
+    except Exception:
+        pass
+
 def build_prompt(prompt, has_shot):
     wins = hypr_windows()
     apps = installed_apps()
@@ -124,7 +148,7 @@ def build_prompt(prompt, has_shot):
         f"Windows: {json.dumps(wins, ensure_ascii=False)}\n"
         f"Installed apps: {json.dumps(apps, ensure_ascii=False)}\n"
         f"Screenshot attached: {has_shot}\n"
-        f"User instruction: {prompt}"
+        f"Recent session history: {json.dumps(load_history(), ensure_ascii=False)}\nUser instruction: {prompt}"
     )
 
 def exec_line(line, draws, ttl_s):
@@ -241,6 +265,7 @@ def run_streaming_cli(cmd, ttl_s):
                 print("Timeout (35s): agent nie odpowiedział", flush=True)
                 return
             dbg("LINE: " + line.rstrip())
+            if line.strip(): append_history(CURRENT_PROMPT, line.strip())
             msg = exec_line(line, draws, ttl_s)
             if msg == "__LOOK__" and not said:
                 wants_look = True
@@ -258,7 +283,11 @@ def run_streaming_cli(cmd, ttl_s):
         print("Gotowe", flush=True)
     return wants_look
 
+CURRENT_PROMPT = ""
+
 def run_task(prompt):
+    global CURRENT_PROMPT
+    CURRENT_PROMPT = prompt
     dbg(f"=== ASK: {prompt} ===")
     cfg = load_config()
     ttl_s = cfg.get("overlay_ttl_seconds", 8)
@@ -321,6 +350,7 @@ def run_task(prompt):
         draws, said = [], None
         for line in text.splitlines():
             dbg("LINE: " + line.rstrip())
+            if line.strip(): append_history(CURRENT_PROMPT, line.strip())
             msg = exec_line(line, draws, ttl_s)
             if msg: said = msg
         if not said:

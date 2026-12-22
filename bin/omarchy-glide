@@ -13,7 +13,7 @@ stop_session() {
     pkill -f "$APP/speak.py" 2>/dev/null || true
     pkill -x mpv 2>/dev/null || true
     command -v superwhisper >/dev/null 2>&1 && superwhisper stop >/dev/null 2>&1 || true
-    rm -f /tmp/omarchy-glide-overlay.json
+    rm -f /tmp/omarchy-glide-overlay.json /tmp/omarchy-glide-history.json
 }
 
 ensure_overlay() {
