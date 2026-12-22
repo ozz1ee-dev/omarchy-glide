@@ -4,7 +4,7 @@
 
 No cloud server, no extra accounts, no hardcoded API keys. Omarchy Glide works directly with the coding agent CLIs you already have installed (`Codex`, `OpenCode`, `Claude Code`, `Antigravity`) on both **x86_64** and **ARM64 (Apple Silicon / Asahi Linux)**.
 
-![Omarchy Glide Overlay Demo](docs/overlay-demo.png)
+![Omarchy Glide Logo Indicator](docs/logo.png)
 
 ## Features
 
