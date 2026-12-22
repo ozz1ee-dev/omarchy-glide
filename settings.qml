@@ -199,36 +199,70 @@ ShellRoot {
                     }
                 }
 
-                // TTS Voice (Auto PL/EN default)
+                // TTS Voice dropdown (multi-language edge-tts neural voices)
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 8
                     Text { text: root.isPl ? "GŁOS (TTS)" : "VOICE (TTS)"; color: "#71717a"; font.pixelSize: 10; font.letterSpacing: 1.2; font.bold: true }
-                    Flow {
+                    ComboBox {
+                        id: ttsCombo
                         Layout.fillWidth: true
-                        spacing: 8
-                        Repeater {
-                            model: [
-                                { id: "auto", label: "Auto (PL/EN)" },
-                                { id: "pl-PL-ZofiaNeural", label: "Zofia (PL)" },
-                                { id: "pl-PL-MarekNeural", label: "Marek (PL)" },
-                                { id: "en-GB-SoniaNeural", label: "Sonia (EN)" },
-                                { id: "off", label: root.isPl ? "Wyłączony" : "Off" }
-                            ]
-                            Rectangle {
-                                required property var modelData
-                                width: tTxt.implicitWidth + 18
-                                height: 32
-                                radius: 8
-                                color: root.cfgTts === modelData.id ? "#ffffff" : "#18181b"
-                                border.color: root.cfgTts === modelData.id ? "#ffffff" : "#27272a"
-                                Text {
-                                    id: tTxt; anchors.centerIn: parent
-                                    text: modelData.label
-                                    color: root.cfgTts === modelData.id ? "#09090b" : "#d4d4d8"
-                                    font.pixelSize: 11; font.bold: root.cfgTts === modelData.id
-                                }
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.cfgTts = modelData.id }
+                        Layout.preferredHeight: 36
+                        property var voices: [
+                            { id: "auto", label: "Auto (PL / EN)" },
+                            { id: "off", label: root.isPl ? "Wyłączony (Off)" : "Off" },
+                            { id: "pl-PL-ZofiaNeural", label: "Polski — Zofia" },
+                            { id: "pl-PL-MarekNeural", label: "Polski — Marek" },
+                            { id: "en-GB-SoniaNeural", label: "English (UK) — Sonia" },
+                            { id: "en-GB-RyanNeural", label: "English (UK) — Ryan" },
+                            { id: "en-US-AriaNeural", label: "English (US) — Aria" },
+                            { id: "en-US-GuyNeural", label: "English (US) — Guy" },
+                            { id: "de-DE-KatjaNeural", label: "Deutsch — Katja" },
+                            { id: "de-DE-ConradNeural", label: "Deutsch — Conrad" },
+                            { id: "fr-FR-DeniseNeural", label: "Français — Denise" },
+                            { id: "fr-FR-HenriNeural", label: "Français — Henri" },
+                            { id: "es-ES-ElviraNeural", label: "Español — Elvira" },
+                            { id: "es-ES-AlvaroNeural", label: "Español — Alvaro" },
+                            { id: "it-IT-ElsaNeural", label: "Italiano — Elsa" },
+                            { id: "pt-PT-RaquelNeural", label: "Português — Raquel" },
+                            { id: "nl-NL-ColetteNeural", label: "Nederlands — Colette" },
+                            { id: "uk-UA-PolinaNeural", label: "Українська — Polina" },
+                            { id: "cs-CZ-VlastaNeural", label: "Čeština — Vlasta" },
+                            { id: "ja-JP-NanamiNeural", label: "日本語 — Nanami" }
+                        ]
+                        model: voices.map(v => v.label)
+                        currentIndex: {
+                            const i = voices.findIndex(v => v.id === root.cfgTts)
+                            return i >= 0 ? i : 0
+                        }
+                        onActivated: idx => root.cfgTts = voices[idx].id
+                        background: Rectangle { color: "#18181b"; radius: 9; border.color: "#27272a"; border.width: 1 }
+                        contentItem: Text {
+                            leftPadding: 12; rightPadding: 28
+                            text: ttsCombo.displayText
+                            color: "#ffffff"; font.pixelSize: 12
+                            verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+                        }
+                        popup: Popup {
+                            y: ttsCombo.height + 4; width: ttsCombo.width
+                            implicitHeight: Math.min(240, contentItem.implicitHeight)
+                            padding: 4
+                            background: Rectangle { color: "#121215"; radius: 10; border.color: "#27272a"; border.width: 1 }
+                            contentItem: ListView {
+                                clip: true; implicitHeight: contentHeight
+                                model: ttsCombo.popup.visible ? ttsCombo.delegateModel : null
+                                currentIndex: ttsCombo.highlightedIndex
+                                ScrollIndicator.vertical: ScrollIndicator {}
                             }
+                        }
+                        delegate: ItemDelegate {
+                            width: ttsCombo.width - 8; height: 30
+                            highlighted: ttsCombo.highlightedIndex === index
+                            contentItem: Text {
+                                text: modelData
+                                color: highlighted ? "#09090b" : "#e4e4e7"
+                                font.pixelSize: 12; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+                            }
+                            background: Rectangle { radius: 6; color: highlighted ? "#ffffff" : "transparent" }
                         }
                     }
                 }
