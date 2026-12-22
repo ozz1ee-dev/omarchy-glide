@@ -30,6 +30,9 @@ case "${1:-demo}" in
         # Toggle: if Omarchy Glide is already open/running, kill it instantly!
         if pgrep -f "quickshell -p $APP/bar.qml" >/dev/null 2>&1; then
             stop_session
+        if [ -x /opt/superwhisper/bin/superwhisper-indicator ] && ! pgrep -x superwhisper-indicator >/dev/null 2>&1; then
+            nohup /opt/superwhisper/bin/superwhisper-indicator >/dev/null 2>&1 &
+        fi
             exit 0
         fi
         rm -f /tmp/omarchy-glide-ws
