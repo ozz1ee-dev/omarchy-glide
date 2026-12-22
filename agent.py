@@ -10,6 +10,7 @@ import urllib.request
 HOME = os.path.expanduser("~")
 OVERLAY_FILE = "/tmp/omarchy-glide-overlay.json"
 HISTORY_FILE = "/tmp/omarchy-glide-history.json"
+ELEMENTS = []
 CONFIG_FILE = os.path.join(HOME, ".config/omarchy-glide/config.json")
 
 DEFAULT_CONFIG = {
@@ -121,9 +122,19 @@ def append_history(user_prompt, action_line):
     except Exception:
         pass
 
+def load_elements():
+    global ELEMENTS
+    try:
+        raw = subprocess.check_output(["python3", os.path.expanduser("~/Projects/omarchy-glide/elements.py")], text=True, stderr=subprocess.DEVNULL, timeout=3)
+        ELEMENTS = json.loads(raw)
+    except Exception:
+        ELEMENTS = []
+    return ELEMENTS
+
 def build_prompt(prompt, has_shot):
     wins = hypr_windows()
     apps = installed_apps()
+    elems = load_elements()
     return (
         "You are Omarchy Glide, a fast Hyprland desktop assistant (like Hyperglide). "
         "Output ONLY plain action lines (no markdown, no explanations, no JSON). "
@@ -139,14 +150,15 @@ def build_prompt(prompt, has_shot):
         "point <x> <y> <label>\n"
         "arrow <x1> <y1> <x2> <y2>\n"
         "clear\n"
-        "click <x> <y>\n"
+        "click <#id or x y>\n"
         "scroll <up|down> <steps>\n"
         "look (take a fresh screenshot and continue next step)\n"
         "say <short status in Polish or English only; if speech recognition looks garbled or in another language, politely ask in Polish to repeat>\n"
-        "Rules: if cookie/consent banners are visible, accept/dismiss them with click <x> <y>. To launch an app, ONLY use an exact exec from Installed apps. If the requested app is NOT in Installed apps and NOT in Windows, do NOT switch workspaces or guess commands — reply only with: say Nie znalazłem tej aplikacji w systemie. When clicking and typing, rely on the live click ripple (and an optional flowing arrow between steps) instead of drawing big static boxes over the window. Only use box/point when the user explicitly asks to point out or highlight something. If the user's request has multiple steps (e.g. open a page AND then click/read/type/draft something on it), emit `look` at the end of your step so you automatically continue with a fresh screenshot without waiting for the user! Once you have already answered the user with `say`, do NOT emit `look`. Never guess or click a specific provider, account, option, or destructive action the user did not explicitly name; if a choice is ambiguous, stop and ask the user with `say`. For opening app Settings in desktop/Electron apps, prefer `key ctrl+comma` when applicable, or click the exact icon center and verify with `look`. After completing a request, always give a short voice confirmation with `say` (3-8 words, e.g. Opening Chrome. / Otwieram ustawienia. / Gotowe.), never long paragraphs.\n\n"
+        "Rules: if cookie/consent banners are visible, accept/dismiss them with click <#id or x y>. To launch an app, ONLY use an exact exec from Installed apps. If the requested app is NOT in Installed apps and NOT in Windows, do NOT switch workspaces or guess commands — reply only with: say Nie znalazłem tej aplikacji w systemie. When clicking and typing, rely on the live click ripple (and an optional flowing arrow between steps) instead of drawing big static boxes over the window. Only use box/point when the user explicitly asks to point out or highlight something. If the user's request has multiple steps (e.g. open a page AND then click/read/type/draft something on it), emit `look` at the end of your step so you automatically continue with a fresh screenshot without waiting for the user! Once you have already answered the user with `say`, do NOT emit `look`. Never guess or click a specific provider, account, option, or destructive action the user did not explicitly name; if a choice is ambiguous, stop and ask the user with `say`. For opening app Settings in desktop/Electron apps, prefer `key ctrl+comma` when applicable, or click the exact icon center and verify with `look`. After completing a request, always give a short voice confirmation with `say` (3-8 words, e.g. Opening Chrome. / Otwieram ustawienia. / Gotowe.), never long paragraphs.\n\n"
         f"Screen size: {screen_size()[0]}x{screen_size()[1]}\n"
         f"Windows: {json.dumps(wins, ensure_ascii=False)}\n"
         f"Installed apps: {json.dumps(apps, ensure_ascii=False)}\n"
+        f"Elements (prefer click #id over raw pixels!): {json.dumps([{k: e[k] for k in ('id', 'role', 'name')} for e in elems], ensure_ascii=False)}\n"
         f"Screenshot attached: {has_shot}\n"
         f"Recent session history: {json.dumps(load_history(), ensure_ascii=False)}\nUser instruction: {prompt}"
     )
@@ -193,10 +205,20 @@ def exec_line(line, draws, ttl_s):
         subprocess.run(["wtype", rest], check=False)
     elif cmd == "click":
         toks = rest.split()
-        if len(toks) >= 2:
+        cx = cy = None
+        if toks and toks[0].startswith("#"):
+            try:
+                eid = int(toks[0][1:])
+                match = next((e for e in ELEMENTS if e["id"] == eid), None)
+                if match:
+                    cx, cy = int(match["x"]), int(match["y"])
+            except Exception:
+                pass
+        elif len(toks) >= 2:
             sw, sh = screen_size()
             cx = max(0, min(sw - 1, int(toks[0])))
             cy = max(0, min(sh - 1, int(toks[1])))
+        if cx is not None and cy is not None:
             subprocess.run(["hyprctl", "dispatch", f"hl.dsp.cursor.move({{x={cx},y={cy}}})"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             draws.clear()
             set_overlay([], 0)
