@@ -16,6 +16,12 @@ stop_session() {
     rm -f /tmp/omarchy-glide-overlay.json
 }
 
+restore_sw_indicator() {
+    if [ -x /opt/superwhisper/bin/superwhisper-indicator ] && ! pgrep -x superwhisper-indicator >/dev/null 2>&1; then
+        nohup /opt/superwhisper/bin/superwhisper-indicator >/dev/null 2>&1 &
+    fi
+}
+
 ensure_overlay() {
     if ! pgrep -f "quickshell -p $APP/overlay.qml" >/dev/null 2>&1; then
         nohup quickshell -p "$APP/overlay.qml" >/tmp/omarchy-glide-overlay.log 2>&1 &
@@ -30,18 +36,19 @@ case "${1:-demo}" in
         # Toggle: if Omarchy Glide is already open/running, kill it instantly!
         if pgrep -f "quickshell -p $APP/bar.qml" >/dev/null 2>&1; then
             stop_session
-        if [ -x /opt/superwhisper/bin/superwhisper-indicator ] && ! pgrep -x superwhisper-indicator >/dev/null 2>&1; then
-            nohup /opt/superwhisper/bin/superwhisper-indicator >/dev/null 2>&1 &
-        fi
+            restore_sw_indicator
             exit 0
         fi
         rm -f /tmp/omarchy-glide-ws
         ensure_overlay
+        # Hide Superwhisper blue glow indicator while Omarchy Glide is active
+        pkill -x superwhisper-indicator 2>/dev/null || true
         if command -v superwhisper >/dev/null 2>&1; then
             superwhisper start >/dev/null 2>&1 &
         fi
         quickshell -p "$APP/bar.qml" || true
         stop_session
+        restore_sw_indicator
         if [ -s /tmp/omarchy-glide-ws ]; then
             WS="$(cat /tmp/omarchy-glide-ws)"
             rm -f /tmp/omarchy-glide-ws
@@ -51,6 +58,6 @@ case "${1:-demo}" in
     demo)    ensure_overlay; python3 "$APP/agent.py" demo ;;
     clear)   python3 "$APP/agent.py" clear ;;
     ask)     shift; ensure_overlay; python3 "$APP/agent.py" ask "$@" ;;
-    stop)    stop_session; pkill -f "quickshell -p $APP/overlay.qml" 2>/dev/null || true; echo "Zatrzymano." ;;
+    stop)    stop_session; restore_sw_indicator; pkill -f "quickshell -p $APP/overlay.qml" 2>/dev/null || true; echo "Zatrzymano." ;;
     *)       ensure_overlay; python3 "$APP/agent.py" ask "$@" ;;
 esac
