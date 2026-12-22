@@ -11,6 +11,7 @@ ShellRoot {
     property string cfgModel: "default"
     property string cfgTts: "auto"
     property int cfgTtl: 8
+    property bool swGlow: true
     readonly property bool isPl: ((Quickshell.env("LANG") || Qt.locale().name || "").toLowerCase().startsWith("pl"))
     property string saveMsg: ""
 
@@ -20,6 +21,17 @@ ShellRoot {
         "agy": ["default"],
         "openai": ["google/gemini-2.5-flash"]
     })
+
+    FileView {
+        id: swFile
+        path: Quickshell.env("HOME") + "/.config/superwhisper/preferences.json"
+        onLoaded: {
+            try {
+                const d = JSON.parse(text())
+                root.swGlow = (d.recordingIndicatorStyle !== "none")
+            } catch (e) {}
+        }
+    }
 
     FileView {
         id: cfgFile
@@ -233,6 +245,31 @@ ShellRoot {
                     }
                 }
 
+                // Superwhisper edgeGlow toggle (directly linked to ~/.config/superwhisper/preferences.json)
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 8
+                    Text { text: root.isPl ? "POŚWIATA SUPERWHISPER" : "SUPERWHISPER GLOW"; color: "#71717a"; font.pixelSize: 10; font.letterSpacing: 1.2; font.bold: true }
+                    Item { Layout.fillWidth: true }
+                    Repeater {
+                        model: [true, false]
+                        Rectangle {
+                            required property bool modelData
+                            Layout.preferredWidth: 74
+                            Layout.preferredHeight: 28
+                            radius: 8
+                            color: root.swGlow === modelData ? "#ffffff" : "#18181b"
+                            border.color: root.swGlow === modelData ? "#ffffff" : "#27272a"
+                            Text {
+                                anchors.centerIn: parent
+                                text: modelData ? (root.isPl ? "Wł." : "On") : (root.isPl ? "Wył." : "Off")
+                                color: root.swGlow === modelData ? "#09090b" : "#d4d4d8"
+                                font.pixelSize: 11; font.bold: root.swGlow === modelData
+                            }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.swGlow = modelData }
+                        }
+                    }
+                }
+
                 Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#27272a" }
 
                 // Footer row: TTL + Save
@@ -263,8 +300,8 @@ ShellRoot {
                         MouseArea {
                             anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                const cmd = "import json,os,sys; p=os.path.expanduser(\"~/.config/omarchy-glide/config.json\"); d=json.load(open(p)) if os.path.exists(p) else {}; d[\"backend\"]=sys.argv[1]; d[\"tts_voice\"]=sys.argv[3]; d[\"overlay_ttl_seconds\"]=int(sys.argv[4]); k=\"codex_model\" if sys.argv[1]==\"codex\" else (\"opencode_model\" if sys.argv[1]==\"opencode\" else \"model\"); d[k]=sys.argv[2]; os.makedirs(os.path.dirname(p),exist_ok=True); open(p,\"w\").write(json.dumps(d,indent=2))"
-                                saveProc.command = ["python3", "-c", cmd, root.cfgBackend, root.cfgModel, root.cfgTts, String(root.cfgTtl)]
+                                const cmd = "import json,os,sys; p=os.path.expanduser(\"~/.config/omarchy-glide/config.json\"); d=json.load(open(p)) if os.path.exists(p) else {}; d[\"backend\"]=sys.argv[1]; d[\"tts_voice\"]=sys.argv[3]; d[\"overlay_ttl_seconds\"]=int(sys.argv[4]); k=\"codex_model\" if sys.argv[1]==\"codex\" else (\"opencode_model\" if sys.argv[1]==\"opencode\" else \"model\"); d[k]=sys.argv[2]; os.makedirs(os.path.dirname(p),exist_ok=True); open(p,\"w\").write(json.dumps(d,indent=2)); sp=os.path.expanduser(\"~/.config/superwhisper/preferences.json\"); os.path.exists(sp) and (lambda s: open(sp,\"w\").write(json.dumps(dict(s, recordingIndicatorStyle=(\"edgeGlow\" if sys.argv[5]==\"true\" else \"none\")), indent=2)))(json.load(open(sp)))"
+                                saveProc.command = ["python3", "-c", cmd, root.cfgBackend, root.cfgModel, root.cfgTts, String(root.cfgTtl), String(root.swGlow)]
                                 saveProc.running = true
                             }
                         }
