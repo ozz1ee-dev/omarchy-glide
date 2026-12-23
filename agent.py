@@ -187,7 +187,18 @@ def get_cdp_elements():
             ["python3", os.path.expanduser("~/Projects/omarchy-glide/cdp.py"), "url"],
             stderr=subprocess.DEVNULL, text=True, timeout=1.5,
         ).strip()
-        return f"\nACTIVE BROWSER TAB: {url}\n(If ACTIVE BROWSER TAB already matches the requested site, do NOT press ctrl+Tab — act directly.)\nBROWSER DOM ELEMENTS (prefer click #id and type <text>):\n" + "\n".join(lines) + "\n"
+        tabs_txt = ""
+        try:
+            tout = subprocess.check_output(
+                ["python3", os.path.expanduser("~/Projects/omarchy-glide/cdp.py"), "tabs"],
+                stderr=subprocess.DEVNULL, text=True, timeout=1.5,
+            ).strip()
+            tlist = json.loads(tout) if tout else []
+            if tlist:
+                tabs_txt = "\nOPEN BROWSER TABS:\n" + "\n".join(f"- {tb['title']} ({tb['url']})" for tb in tlist[:12])
+        except Exception:
+            pass
+        return f"\nACTIVE BROWSER TAB: {url}{tabs_txt}\n(If ACTIVE BROWSER TAB already matches the requested site, do NOT press ctrl+Tab — act directly.)\nBROWSER DOM ELEMENTS (prefer click #id and type <text>):\n" + "\n".join(lines) + "\n"
     except Exception:
         return ""
 

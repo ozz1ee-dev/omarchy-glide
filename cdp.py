@@ -178,6 +178,11 @@ def main():
             print("[]" if cmd == "list" else "NO_PAGE")
             return
         ws = page["webSocketDebuggerUrl"]
+        if cmd == "tabs":
+            tabs = _http_json("/json/list")
+            pages = [{"title": x.get("title", "")[:60], "url": x.get("url", "")} for x in tabs if x.get("type") == "page"]
+            print(json.dumps(pages, ensure_ascii=False))
+            return
         if cmd == "url":
             print(page.get("url", ""))
             return
