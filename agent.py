@@ -179,6 +179,7 @@ def get_cdp_elements():
             stderr=subprocess.DEVNULL, text=True, timeout=2.5,
         ).strip()
         items = json.loads(out) if out else []
+        dbg(f"CDP: {len(items)} elements")
         if not items:
             return ""
         lines = [f"#{it['id']} <{it['tag']}> {it['text']!r} ({it['x']},{it['y']})" for it in items[:40]]

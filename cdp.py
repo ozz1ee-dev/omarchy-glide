@@ -124,7 +124,7 @@ def _eval(ws_url, expression):
 
 LIST_JS = r"""
 (() => {
-  const sel = a[href], button, input, textarea, select, [role=button], [role=link], [role=textbox], [contenteditable=true];
+  const sel = 'a[href], button, input, textarea, select, [role="button"], [role="link"], [role="textbox"], [contenteditable="true"]';
   const els = Array.from(document.querySelectorAll(sel));
   const out = [];
   window.__ogEls = [];
@@ -133,16 +133,16 @@ LIST_JS = r"""
     if (r.width < 8 || r.height < 8) continue;
     if (r.bottom < 0 || r.right < 0 || r.top > window.innerHeight || r.left > window.innerWidth) continue;
     const style = window.getComputedStyle(el);
-    if (style.visibility === hidden || style.display === none || Number(style.opacity) === 0) continue;
-    const label = (el.getAttribute(aria-label) || el.getAttribute(placeholder) || el.innerText || el.value || ).trim().replace(/\s+/g,  ).slice(0, 80);
-    if (!label && el.tagName !== INPUT && el.tagName !== TEXTAREA && !el.isContentEditable) continue;
+    if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) === 0) continue;
+    const label = (el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.innerText || el.value || '').trim().replace(/\s+/g, ' ').slice(0, 80);
+    if (!label && el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA' && !el.isContentEditable) continue;
     const idx = window.__ogEls.length;
     window.__ogEls.push(el);
     out.push({
       id: idx,
       tag: el.tagName.toLowerCase(),
       text: label,
-      href: el.tagName === A ? (el.getAttribute(href) || ).slice(0, 100) : ,
+      href: el.tagName === 'A' ? (el.getAttribute('href') || '').slice(0, 100) : '',
       x: Math.round(r.left + r.width / 2),
       y: Math.round(r.top + r.height / 2)
     });
@@ -151,7 +151,6 @@ LIST_JS = r"""
   return out;
 })()
 """
-
 
 def main():
     args = sys.argv[1:]
@@ -180,7 +179,7 @@ def main():
             js = f"""(() => {{
               const el = (window.__ogEls || [])[{idx}];
               if (!el) return false;
-              el.scrollIntoView({{block: center, inline: center}});
+              el.scrollIntoView({{block: 'center', inline: 'center'}});
               el.focus();
               el.click();
               return true;
@@ -192,7 +191,7 @@ def main():
             js = f"""(() => {{
               const el = document.activeElement;
               if (!el) return false;
-              document.execCommand(insertText, false, {text});
+              document.execCommand('insertText', false, {text});
               el.dispatchEvent(new Event(input, {{bubbles: true}}));
               el.dispatchEvent(new Event(change, {{bubbles: true}}));
               return true;
