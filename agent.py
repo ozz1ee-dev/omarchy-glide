@@ -131,12 +131,27 @@ def load_elements():
         ELEMENTS = []
     return ELEMENTS
 
+def get_cdp_elements():
+    try:
+        out = subprocess.check_output(
+            ["python3", os.path.expanduser("~/Projects/omarchy-glide/cdp.py"), "list"],
+            stderr=subprocess.DEVNULL, text=True, timeout=2.5,
+        ).strip()
+        items = json.loads(out) if out else []
+        if not items:
+            return ""
+        lines = [f"#{it['id']} <{it['tag']}> {it['text']!r} ({it['x']},{it['y']})" for it in items[:40]]
+        return "\nBROWSER DOM ELEMENTS (prefer click_dom #id and type_dom <text> over raw pixel click!):\n" + "\n".join(lines) + "\n"
+    except Exception:
+        return ""
+
 def build_prompt(prompt, has_shot):
     wins = hypr_windows()
     apps = installed_apps()
     elems = load_elements()
     return (
-        "You are Omarchy Glide, a fast Hyprland desktop assistant (like Hyperglide). "
+        get_cdp_elements()
+        +         "You are Omarchy Glide, a fast Hyprland desktop assistant (like Hyperglide). "
         "Output ONLY plain action lines (no markdown, no explanations, no JSON). "
         "Each line executes immediately:\n"
         "workspace <number>\n"
