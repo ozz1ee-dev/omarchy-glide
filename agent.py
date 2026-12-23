@@ -187,7 +187,7 @@ def get_cdp_elements():
             ["python3", os.path.expanduser("~/Projects/omarchy-glide/cdp.py"), "url"],
             stderr=subprocess.DEVNULL, text=True, timeout=1.5,
         ).strip()
-        return f"\nACTIVE BROWSER TAB: {url}\nBROWSER DOM ELEMENTS (prefer click #id and type <text>):\n" + "\n".join(lines) + "\n"
+        return f"\nACTIVE BROWSER TAB: {url}\n(If ACTIVE BROWSER TAB already matches the requested site, do NOT press ctrl+Tab — act directly.)\nBROWSER DOM ELEMENTS (prefer click #id and type <text>):\n" + "\n".join(lines) + "\n"
     except Exception:
         return ""
 
@@ -410,11 +410,11 @@ def run_task(prompt):
     b = cfg.get("backend", "codex")
 
     if b in ("codex", "opencode", "claude", "agy"):
-        for step in range(4):
+        for step in range(12):
             if step > 0:
                 time.sleep(0.6)
                 subprocess.run(["grim", shot], check=True)
-                full_prompt = build_prompt(f"{prompt} (Step {step+1}/4 — continue from the fresh screenshot.)", True)
+                full_prompt = build_prompt(f"{prompt} (Step {step+1}/12 — continue from the fresh screenshot.)", True)
             if b == "codex":
                 cmd = ["codex", "exec", "--skip-git-repo-check", "-c", "model_reasoning_effort=low"]
                 cm = cfg.get("codex_model", "default")
