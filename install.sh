@@ -23,11 +23,13 @@ enable_browser_a11y() {
   if [[ -f "$conf" ]] || command -v "$bin" >/dev/null 2>&1; then
     mkdir -p "$(dirname "$conf")"
     touch "$conf"
-    if ! grep -qxF -- "--force-renderer-accessibility" "$conf"; then
-      [[ -s "$conf" ]] && cp "$conf" "${conf}.bak-omarchy-glide"
-      printf "\n--force-renderer-accessibility\n" >> "$conf"
-      echo "Enabled AT-SPI2 in $conf (restart browser once if already running)"
-    fi
+    for flag in "--force-renderer-accessibility" "--remote-debugging-port=9222"; do
+      if ! grep -qxF -- "$flag" "$conf"; then
+        [[ -s "$conf" && ! -f "${conf}.bak-omarchy-glide" ]] && cp "$conf" "${conf}.bak-omarchy-glide"
+        printf "\n%s\n" "$flag" >> "$conf"
+        echo "Enabled $flag in $conf (restart browser once if already running)"
+      fi
+    done
   fi
 }
 enable_browser_a11y "$HOME/.config/chrome-flags.conf" "google-chrome-stable"
