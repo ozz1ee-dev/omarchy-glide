@@ -260,7 +260,7 @@ def exec_line(line, draws, ttl_s):
         subprocess.run(["hyprctl", "dispatch", f"hl.dsp.focus({{ window = \"class:{rest}\" }})"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     elif cmd == "open" and rest:
         url = rest.strip('"').strip("'")
-        if browser_focused() and cdp_alive():
+        if cdp_alive():
             subprocess.run(["python3", os.path.expanduser("~/Projects/omarchy-glide/cdp.py"), "open", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
         else:
             subprocess.Popen(cdp_chrome_cmd(url), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -292,7 +292,7 @@ def exec_line(line, draws, ttl_s):
             for m in reversed(mods): args += ["-m", m]
             subprocess.run(["wtype"] + args, check=False)
     elif cmd == "type" and rest:
-        if cdp_alive():
+        if browser_focused() and cdp_alive():
             out = subprocess.check_output(
                 ["python3", os.path.expanduser("~/Projects/omarchy-glide/cdp.py"), "type", rest],
                 stderr=subprocess.DEVNULL, text=True, timeout=2.5,
