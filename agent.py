@@ -183,7 +183,11 @@ def get_cdp_elements():
         if not items:
             return ""
         lines = [f"#{it['id']} <{it['tag']}> {it['text']!r} ({it['x']},{it['y']})" for it in items[:40]]
-        return "\nBROWSER DOM ELEMENTS (prefer click_dom #id and type_dom <text> over raw pixel click!):\n" + "\n".join(lines) + "\n"
+        url = subprocess.check_output(
+            ["python3", os.path.expanduser("~/Projects/omarchy-glide/cdp.py"), "url"],
+            stderr=subprocess.DEVNULL, text=True, timeout=1.5,
+        ).strip()
+        return f"\nACTIVE BROWSER TAB: {url}\nBROWSER DOM ELEMENTS (prefer click #id and type <text>):\n" + "\n".join(lines) + "\n"
     except Exception:
         return ""
 

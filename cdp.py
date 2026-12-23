@@ -25,7 +25,16 @@ def _http_json(path, method="GET"):
 def _get_page():
     tabs = _http_json("/json/list")
     pages = [t for t in tabs if t.get("type") == "page" and t.get("webSocketDebuggerUrl")]
-    return pages[0] if pages else None
+    if not pages:
+        return None
+    for pg in reversed(pages):
+        try:
+            vis = _eval(pg["webSocketDebuggerUrl"], "document.visibilityState")
+            if vis == "visible":
+                return pg
+        except Exception:
+            pass
+    return pages[-1]
 
 
 def _ws_call(ws_url, method, params=None):
@@ -169,6 +178,9 @@ def main():
             print("[]" if cmd == "list" else "NO_PAGE")
             return
         ws = page["webSocketDebuggerUrl"]
+        if cmd == "url":
+            print(page.get("url", ""))
+            return
         if cmd == "list":
             items = _eval(ws, LIST_JS) or []
             with open(STATE_FILE, "w", encoding="utf-8") as f:
@@ -189,11 +201,16 @@ def main():
         elif cmd == "type" and len(args) >= 2:
             text = json.dumps(" ".join(args[1:]))
             js = f"""(() => {{
-              const el = document.activeElement;
-              if (!el) return false;
+              let el = document.activeElement;
+              const isEdit = (e) => e && (e.isContentEditable || e.tagName === 'INPUT' || e.tagName === 'TEXTAREA');
+              if (!isEdit(el)) {{
+                el = document.querySelector('[contenteditable="true"], textarea, input[type="text"]');
+                if (el) {{ el.focus(); el.click(); }}
+              }}
+              if (!isEdit(el)) return false;
               document.execCommand('insertText', false, {text});
-              el.dispatchEvent(new Event(input, {{bubbles: true}}));
-              el.dispatchEvent(new Event(change, {{bubbles: true}}));
+              el.dispatchEvent(new Event('input', {{bubbles: true}}));
+              el.dispatchEvent(new Event('change', {{bubbles: true}}));
               return true;
             }})()"""
             ok = _eval(ws, js)
