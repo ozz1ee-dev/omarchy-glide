@@ -473,12 +473,18 @@ def run_task(prompt):
                     cmd += ["-f", shot]
                 cmd.append(full_prompt)
             elif b == "claude":
-                cmd = ["claude", "-p", full_prompt + (f"\nScreenshot: {shot}" if has_shot else "")]
+                cmd = ["claude"]
+                if has_shot:
+                    cmd += ["--add-dir", "/tmp"]
+                cmd += ["-p", full_prompt + (f"\nIMPORTANT: Inspect the screenshot image at {shot} before acting." if has_shot else "")]
                 cm = cfg.get("claude_model", "default")
                 if cm and cm != "default":
                     cmd += ["--model", cm]
             else:
-                cmd = ["agy", "-p", full_prompt + (f"\nScreenshot: {shot}" if has_shot else "")]
+                cmd = ["agy"]
+                if has_shot:
+                    cmd += ["--add-dir", "/tmp"]
+                cmd += ["-p", full_prompt + (f"\nIMPORTANT: Inspect the screenshot image at {shot} before acting." if has_shot else "")]
             if not run_streaming_cli(cmd, ttl_s):
                 break
     else:
