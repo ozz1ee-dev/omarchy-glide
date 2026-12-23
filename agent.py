@@ -269,6 +269,14 @@ def exec_line(line, draws, ttl_s):
             for m in reversed(mods): args += ["-m", m]
             subprocess.run(["wtype"] + args, check=False)
     elif cmd == "type" and rest:
+        if cdp_alive():
+            out = subprocess.check_output(
+                ["python3", os.path.expanduser("~/Projects/omarchy-glide/cdp.py"), "type", rest],
+                stderr=subprocess.DEVNULL, text=True, timeout=2.5,
+            ).strip()
+            dbg(f"TYPE_DOM -> {out}")
+            if out == "OK":
+                return None
         subprocess.run(["wtype", rest], check=False)
     elif cmd == "click":
         toks = rest.split()
