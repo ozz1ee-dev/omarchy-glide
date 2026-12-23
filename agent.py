@@ -426,7 +426,7 @@ def run_task(prompt):
     has_shot = True
     shot = "/tmp/omarchy-glide-shot.png"
     if has_shot:
-        subprocess.run(["grim", shot], check=True)
+        subprocess.run(["grim", "-s", "1", shot], check=True)
     full_prompt = build_prompt(prompt, has_shot)
     b = cfg.get("backend", "codex")
 
@@ -434,7 +434,7 @@ def run_task(prompt):
         for step in range(12):
             if step > 0:
                 time.sleep(0.6)
-                subprocess.run(["grim", shot], check=True)
+                subprocess.run(["grim", "-s", "1", shot], check=True)
                 full_prompt = build_prompt(f"{prompt} (Step {step+1}/12 — continue from the fresh screenshot.)", True)
             if b == "codex":
                 cmd = ["codex", "exec", "--skip-git-repo-check", "-c", "model_reasoning_effort=low"]
