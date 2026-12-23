@@ -417,6 +417,29 @@ def run_streaming_cli(cmd, ttl_s):
 
 CURRENT_PROMPT = ""
 
+def take_shot(shot):
+    take_shot(shot)
+    if browser_focused():
+        return
+    try:
+        wh = subprocess.check_output(["magick", "identify", "-format", "%w %h", shot], text=True, timeout=1.5).strip().split()
+        w, h = int(wh[0]), int(wh[1])
+        draws = []
+        for x in range(100, w, 100):
+            draws.append(f"line {x},0 {x},{h}")
+            draws.append(f"text {x+3},14 '{x}'")
+        for y in range(100, h, 100):
+            draws.append(f"line 0,{y} {w},{y}")
+            draws.append(f"text 4,{y-4} '{y}'")
+        subprocess.run(
+            ["magick", shot, "-stroke", "rgba(255,80,80,0.28)", "-strokewidth", "1",
+             "-fill", "rgba(255,255,255,0.85)", "-pointsize", "12",
+             "-draw", " ".join(draws), shot],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2.5, check=False,
+        )
+    except Exception:
+        pass
+
 def run_task(prompt):
     global CURRENT_PROMPT
     CURRENT_PROMPT = prompt
@@ -426,7 +449,7 @@ def run_task(prompt):
     has_shot = True
     shot = "/tmp/omarchy-glide-shot.png"
     if has_shot:
-        subprocess.run(["grim", "-s", "1", shot], check=True)
+        take_shot(shot)
     full_prompt = build_prompt(prompt, has_shot)
     b = cfg.get("backend", "codex")
 
@@ -434,7 +457,7 @@ def run_task(prompt):
         for step in range(12):
             if step > 0:
                 time.sleep(0.6)
-                subprocess.run(["grim", "-s", "1", shot], check=True)
+                take_shot(shot)
                 full_prompt = build_prompt(f"{prompt} (Step {step+1}/12 — continue from the fresh screenshot.)", True)
             if b == "codex":
                 cmd = ["codex", "exec", "--skip-git-repo-check", "-c", "model_reasoning_effort=low"]
