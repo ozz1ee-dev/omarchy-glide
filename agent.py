@@ -131,6 +131,14 @@ def load_elements():
         ELEMENTS = []
     return ELEMENTS
 
+def browser_focused():
+    try:
+        out = subprocess.check_output(["hyprctl", "activewindow", "-j"], stderr=subprocess.DEVNULL, text=True, timeout=0.6)
+        cls = (json.loads(out).get("class") or "").lower()
+        return any(b in cls for b in ("chrome", "chromium", "brave", "vivaldi"))
+    except Exception:
+        return False
+
 def cdp_alive():
     try:
         with urllib.request.urlopen("http://127.0.0.1:9222/json/version", timeout=0.4) as r:
@@ -252,7 +260,7 @@ def exec_line(line, draws, ttl_s):
         subprocess.run(["hyprctl", "dispatch", f"hl.dsp.focus({{ window = \"class:{rest}\" }})"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     elif cmd == "open" and rest:
         url = rest.strip('"').strip("'")
-        if cdp_alive():
+        if browser_focused() and cdp_alive():
             subprocess.run(["python3", os.path.expanduser("~/Projects/omarchy-glide/cdp.py"), "open", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
         else:
             subprocess.Popen(cdp_chrome_cmd(url), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
