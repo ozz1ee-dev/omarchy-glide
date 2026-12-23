@@ -29,6 +29,16 @@ Modern Chromium (Chrome 136+) blocks `--remote-debugging-port` on the default us
 
 > Note: After the initial one-time copy, `~/.config/omarchy-glide-chrome` and `~/.config/google-chrome` evolve independently. Delete `~/.config/omarchy-glide-chrome` if you ever want to re-seed it from your main profile.
 
+## How Desktop Control Works (Omarchy / Hyprland)
+
+Outside the browser, Omarchy Glide controls the Wayland desktop directly using native tools:
+
+1. **Vision (`grim`)** — Captures a fresh screenshot before every step (and after each `look` action) so the model always sees the current screen state.
+2. **Window & workspace management (Hyprland Lua)** — Uses `hyprctl` with Hyprland's Lua dispatchers (`hl.dsp.focus({ workspace = N })`, `hl.dsp.focus({ window = "class:..." })`) to switch workspaces and focus windows.
+3. **Dynamic app discovery** — Scans `.desktop` entries on the fly (no hardcoded app list or cache) so any app you install is immediately launchable by name.
+4. **Input injection (`ydotool` & `wtype`)** — Performs real pointer left-clicks and smooth scrolling via `ydotool`, and sends keyboard shortcuts and modifier combos (e.g. `ctrl+t`, `ctrl+a`, `ctrl+End`) via `wtype`.
+5. **Native UI accessibility (`elements.py`)** — Optionally reads the AT-SPI2 semantic element tree for native GTK/Qt applications.
+
 ## Settings UI
 
 Open with **middle-click** on the logo, from the app drawer (**Omarchy Glide Settings**), or via `omarchy-glide settings`. Automatically adapts to Polish (`pl_*`) or English system locale.
