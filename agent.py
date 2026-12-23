@@ -418,7 +418,7 @@ def run_streaming_cli(cmd, ttl_s):
 CURRENT_PROMPT = ""
 
 def take_shot(shot):
-    take_shot(shot)
+    subprocess.run(["grim", "-s", "1", shot], check=True)
     if browser_focused():
         return
     try:
