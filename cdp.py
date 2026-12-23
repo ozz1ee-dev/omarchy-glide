@@ -204,39 +204,39 @@ def main():
             ok = _eval(ws, js)
             print("OK" if ok else "MISS")
         elif cmd == "clear":
-            js = """(() => {
+            focus_js = """(() => {
               let el = document.activeElement;
               const isEdit = (e) => e && (e.isContentEditable || e.tagName === 'INPUT' || e.tagName === 'TEXTAREA');
               if (!isEdit(el)) {
                 el = document.querySelector('[contenteditable="true"], textarea, input[type="text"]');
                 if (el) { el.focus(); el.click(); }
               }
-              if (!isEdit(el)) return false;
-              document.execCommand('selectAll', false, null);
-              document.execCommand('delete', false, null);
-              el.dispatchEvent(new Event('input', {bubbles: true}));
-              el.dispatchEvent(new Event('change', {bubbles: true}));
-              return true;
+              return isEdit(el);
             })()"""
-            ok = _eval(ws, js)
-            print("OK" if ok else "MISS")
+            if not _eval(ws, focus_js):
+                print("MISS")
+            else:
+                _ws_call(ws, "Input.dispatchKeyEvent", {"type": "keyDown", "modifiers": 2, "key": "a", "code": "KeyA", "windowsVirtualKeyCode": 65})
+                _ws_call(ws, "Input.dispatchKeyEvent", {"type": "keyUp", "modifiers": 2, "key": "a", "code": "KeyA", "windowsVirtualKeyCode": 65})
+                _ws_call(ws, "Input.dispatchKeyEvent", {"type": "keyDown", "key": "Backspace", "code": "Backspace", "windowsVirtualKeyCode": 8})
+                _ws_call(ws, "Input.dispatchKeyEvent", {"type": "keyUp", "key": "Backspace", "code": "Backspace", "windowsVirtualKeyCode": 8})
+                print("OK")
         elif cmd == "type" and len(args) >= 2:
-            text = json.dumps(" ".join(args[1:]))
-            js = f"""(() => {{
+            text = " ".join(args[1:])
+            focus_js = """(() => {
               let el = document.activeElement;
               const isEdit = (e) => e && (e.isContentEditable || e.tagName === 'INPUT' || e.tagName === 'TEXTAREA');
-              if (!isEdit(el)) {{
+              if (!isEdit(el)) {
                 el = document.querySelector('[contenteditable="true"], textarea, input[type="text"]');
-                if (el) {{ el.focus(); el.click(); }}
-              }}
-              if (!isEdit(el)) return false;
-              document.execCommand('insertText', false, {text});
-              el.dispatchEvent(new Event('input', {{bubbles: true}}));
-              el.dispatchEvent(new Event('change', {{bubbles: true}}));
-              return true;
-            }})()"""
-            ok = _eval(ws, js)
-            print("OK" if ok else "MISS")
+                if (el) { el.focus(); el.click(); }
+              }
+              return isEdit(el);
+            })()"""
+            if not _eval(ws, focus_js):
+                print("MISS")
+            else:
+                _ws_call(ws, "Input.insertText", {"text": text})
+                print("OK")
         else:
             print("ERR")
     except Exception:
