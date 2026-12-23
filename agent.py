@@ -323,36 +323,34 @@ def run_task(prompt):
     full_prompt = build_prompt(prompt, has_shot)
     b = cfg.get("backend", "codex")
 
-    if b == "codex":
+    if b in ("codex", "opencode", "claude", "agy"):
         for step in range(4):
             if step > 0:
                 time.sleep(0.6)
                 subprocess.run(["grim", shot], check=True)
                 full_prompt = build_prompt(f"{prompt} (Step {step+1}/4 — continue from the fresh screenshot.)", True)
-            cmd = ["codex", "exec", "--skip-git-repo-check", "-c", "model_reasoning_effort=low"]
-            cm = cfg.get("codex_model", "default")
-            if cm and cm != "default":
-                cmd += ["-m", cm]
-            if has_shot:
-                cmd += ["-i", shot]
-            cmd.extend(["--", full_prompt])
+            if b == "codex":
+                cmd = ["codex", "exec", "--skip-git-repo-check", "-c", "model_reasoning_effort=low"]
+                cm = cfg.get("codex_model", "default")
+                if cm and cm != "default":
+                    cmd += ["-m", cm]
+                if has_shot:
+                    cmd += ["-i", shot]
+                cmd.extend(["--", full_prompt])
+            elif b == "opencode":
+                cmd = ["opencode", "run", "--archived", "-m", cfg.get("opencode_model", "opencode-go/deepseek-v4.1-flash")]
+                if has_shot:
+                    cmd += ["-f", shot]
+                cmd.append(full_prompt)
+            elif b == "claude":
+                cmd = ["claude", "-p", full_prompt + (f"\nScreenshot: {shot}" if has_shot else "")]
+                cm = cfg.get("claude_model", "default")
+                if cm and cm != "default":
+                    cmd += ["--model", cm]
+            else:
+                cmd = ["agy", "-p", full_prompt + (f"\nScreenshot: {shot}" if has_shot else "")]
             if not run_streaming_cli(cmd, ttl_s):
                 break
-    elif b == "opencode":
-        cmd = ["opencode", "run", "--archived", "-m", cfg.get("opencode_model", "opencode-go/deepseek-v4.1-flash")]
-        if has_shot:
-            cmd += ["-f", shot]
-        cmd.append(full_prompt)
-        run_streaming_cli(cmd, ttl_s)
-    elif b == "claude":
-        cmd = ["claude", "-p", full_prompt + (f"\nScreenshot: {shot}" if has_shot else "")]
-        cm = cfg.get("claude_model", "default")
-        if cm and cm != "default":
-            cmd += ["--model", cm]
-        run_streaming_cli(cmd, ttl_s)
-    elif b == "agy":
-        cmd = ["agy", "-p", full_prompt + (f"\nScreenshot: {shot}" if has_shot else "")]
-        run_streaming_cli(cmd, ttl_s)
     else:
         api_key = cfg.get("api_key") or os.environ.get("OMARCHY_GLIDE_API_KEY", "")
         if not api_key:
