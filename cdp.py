@@ -203,6 +203,23 @@ def main():
             }})()"""
             ok = _eval(ws, js)
             print("OK" if ok else "MISS")
+        elif cmd == "clear":
+            js = """(() => {
+              let el = document.activeElement;
+              const isEdit = (e) => e && (e.isContentEditable || e.tagName === 'INPUT' || e.tagName === 'TEXTAREA');
+              if (!isEdit(el)) {
+                el = document.querySelector('[contenteditable="true"], textarea, input[type="text"]');
+                if (el) { el.focus(); el.click(); }
+              }
+              if (!isEdit(el)) return false;
+              document.execCommand('selectAll', false, null);
+              document.execCommand('delete', false, null);
+              el.dispatchEvent(new Event('input', {bubbles: true}));
+              el.dispatchEvent(new Event('change', {bubbles: true}));
+              return true;
+            })()"""
+            ok = _eval(ws, js)
+            print("OK" if ok else "MISS")
         elif cmd == "type" and len(args) >= 2:
             text = json.dumps(" ".join(args[1:]))
             js = f"""(() => {{

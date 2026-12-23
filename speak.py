@@ -2,7 +2,7 @@
 import json, os, re, subprocess, sys
 
 PL_CHARS = set("ąćęłńóśźżĄĆĘŁŃÓŚŹŻ")
-PL_WORDS = {"nie", "tak", "jest", "masz", "jutra", "jutro", "otwieram", "szukam", "znajdziesz", "lot", "kosztuje", "wiadomości", "gotowe"}
+PL_WORDS = {"nie", "tak", "jest", "masz", "mam", "jutra", "jutro", "otwieram", "szukam", "znajdziesz", "lot", "kosztuje", "wiadomosci", "gotowe", "wyczyszczono", "poprawiono", "napisano", "wpis", "nowa", "od", "zrobione", "zapisano", "otwarto", "szkic", "karta", "repozytorium", "twoje", "twoich", "wszystko", "dla", "ale", "lub", "czy", "jak", "klikam", "wpisuje", "strona", "pole", "tekst", "powtorzyc", "zrozumialem", "przepraszam"}
 
 def pick_voice(text):
     if any(ch in PL_CHARS for ch in text):
