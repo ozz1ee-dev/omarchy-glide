@@ -138,10 +138,36 @@ def cdp_alive():
     except Exception:
         return False
 
+def _seed_cdp_profile(profile):
+    src = os.path.expanduser("~/.config/google-chrome")
+    src_def = os.path.join(src, "Default")
+    dst_def = os.path.join(profile, "Default")
+    if os.path.exists(dst_def) or not os.path.isdir(src_def):
+        return
+    import shutil
+    ignore = shutil.ignore_patterns(
+        "Cache", "Code Cache", "GPUCache", "GrShaderCache", "ShaderCache",
+        "Service Worker", "Singleton*", "Crashpad", "BrowserMetrics*", "LOCK",
+    )
+    os.makedirs(profile, exist_ok=True)
+    local_state = os.path.join(src, "Local State")
+    if os.path.isfile(local_state):
+        shutil.copy2(local_state, os.path.join(profile, "Local State"))
+    shutil.copytree(src_def, dst_def, ignore=ignore, symlinks=True, ignore_dangling_symlinks=True)
+
 def cdp_chrome_cmd(url=None):
     profile = os.path.expanduser("~/.config/omarchy-glide-chrome")
+    _seed_cdp_profile(profile)
     os.makedirs(profile, exist_ok=True)
-    cmd = ["setsid", "-f", "google-chrome-stable", "--remote-debugging-port=9222", f"--user-data-dir={profile}", "--force-renderer-accessibility"]
+    cmd = [
+        "setsid", "-f", "google-chrome-stable",
+        "--remote-debugging-port=9222",
+        f"--user-data-dir={profile}",
+        "--password-store=gnome-libsecret",
+        "--force-renderer-accessibility",
+        "--no-first-run",
+        "--no-default-browser-check",
+    ]
     if url:
         cmd.append(url)
     return cmd
