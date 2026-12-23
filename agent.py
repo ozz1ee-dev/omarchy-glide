@@ -180,12 +180,15 @@ def exec_line(line, draws, ttl_s):
         subprocess.run(["hyprctl", "dispatch", f"hl.dsp.focus({{ window = \"class:{rest}\" }})"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     elif cmd == "open" and rest:
         url = rest.strip('"').strip("'")
-        subprocess.Popen(["setsid", "-f", "google-chrome-stable", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.Popen(["setsid", "-f", "google-chrome-stable", "--force-renderer-accessibility", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     elif cmd == "launch" and rest:
         before = len(hypr_windows())
         env = dict(os.environ)
         env["PATH"] = os.path.expanduser("~/.local/bin") + ":" + env.get("PATH", "")
-        subprocess.Popen(["setsid", "-f", "sh", "-c", rest], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        cmd_str = rest
+        if any(b in rest for b in ("google-chrome", "chromium", "brave")) and "--force-renderer-accessibility" not in rest:
+            cmd_str = rest + " --force-renderer-accessibility"
+        subprocess.Popen(["setsid", "-f", "sh", "-c", cmd_str], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(48):
             time.sleep(0.25)
             if len(hypr_windows()) > before:
