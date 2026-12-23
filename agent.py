@@ -181,6 +181,8 @@ def cdp_chrome_cmd(url=None):
     return cmd
 
 def get_cdp_elements():
+    if not browser_focused():
+        return ""
     try:
         out = subprocess.check_output(
             ["python3", os.path.expanduser("~/Projects/omarchy-glide/cdp.py"), "list"],
