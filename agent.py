@@ -275,6 +275,16 @@ def exec_line(line, draws, ttl_s):
         cx = cy = None
         if toks and toks[0].startswith("#"):
             try:
+                out = subprocess.check_output(
+                    ["python3", os.path.expanduser("~/Projects/omarchy-glide/cdp.py"), "click", toks[0]],
+                    stderr=subprocess.DEVNULL, text=True, timeout=2.5,
+                ).strip()
+                dbg(f"CLICK_DOM {toks[0]} -> {out}")
+                if out == "OK":
+                    return None
+            except Exception:
+                pass
+            try:
                 eid = int(toks[0][1:])
                 match = next((e for e in ELEMENTS if e["id"] == eid), None)
                 if match:
