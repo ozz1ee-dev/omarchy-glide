@@ -131,6 +131,21 @@ def load_elements():
         ELEMENTS = []
     return ELEMENTS
 
+def cdp_alive():
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:9222/json/version", timeout=0.4) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+def cdp_chrome_cmd(url=None):
+    profile = os.path.expanduser("~/.config/omarchy-glide-chrome")
+    os.makedirs(profile, exist_ok=True)
+    cmd = ["setsid", "-f", "google-chrome-stable", "--remote-debugging-port=9222", f"--user-data-dir={profile}", "--force-renderer-accessibility"]
+    if url:
+        cmd.append(url)
+    return cmd
+
 def get_cdp_elements():
     try:
         out = subprocess.check_output(
@@ -195,15 +210,22 @@ def exec_line(line, draws, ttl_s):
         subprocess.run(["hyprctl", "dispatch", f"hl.dsp.focus({{ window = \"class:{rest}\" }})"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     elif cmd == "open" and rest:
         url = rest.strip('"').strip("'")
-        subprocess.Popen(["setsid", "-f", "google-chrome-stable", "--force-renderer-accessibility", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if cdp_alive():
+            subprocess.run(["python3", os.path.expanduser("~/Projects/omarchy-glide/cdp.py"), "open", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        else:
+            subprocess.Popen(cdp_chrome_cmd(url), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            for _ in range(25):
+                if cdp_alive(): break
+                time.sleep(0.15)
     elif cmd == "launch" and rest:
         before = len(hypr_windows())
         env = dict(os.environ)
         env["PATH"] = os.path.expanduser("~/.local/bin") + ":" + env.get("PATH", "")
-        cmd_str = rest
-        if any(b in rest for b in ("google-chrome", "chromium", "brave")) and "--force-renderer-accessibility" not in rest:
-            cmd_str = rest + " --force-renderer-accessibility"
-        subprocess.Popen(["setsid", "-f", "sh", "-c", cmd_str], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if any(b in rest for b in ("omarchy-launch-browser", "google-chrome", "chromium", "brave")) and not cdp_alive():
+            subprocess.Popen(cdp_chrome_cmd(), env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            cmd_str = rest
+            subprocess.Popen(["setsid", "-f", "sh", "-c", cmd_str], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(48):
             time.sleep(0.25)
             if len(hypr_windows()) > before:
