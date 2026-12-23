@@ -2,13 +2,30 @@
 import json, os, re, subprocess, sys
 
 PL_CHARS = set("ąćęłńóśźżĄĆĘŁŃÓŚŹŻ")
-PL_WORDS = {"nie", "tak", "jest", "masz", "mam", "jutra", "jutro", "otwieram", "szukam", "znajdziesz", "lot", "kosztuje", "wiadomosci", "gotowe", "wyczyszczono", "poprawiono", "napisano", "wpis", "nowa", "od", "zrobione", "zapisano", "otwarto", "szkic", "karta", "repozytorium", "twoje", "twoich", "wszystko", "dla", "ale", "lub", "czy", "jak", "klikam", "wpisuje", "strona", "pole", "tekst", "powtorzyc", "zrozumialem", "przepraszam"}
+PL_WORDS = {
+    "nie", "tak", "jest", "masz", "mam", "jutra", "jutro", "otwieram", "szukam", "sprawdzam",
+    "znajdziesz", "lot", "kosztuje", "wiadomosci", "gotowe", "wyczyszczono", "poprawiono",
+    "napisano", "wpis", "nowa", "od", "zrobione", "zapisano", "otwarto", "szkic", "karta",
+    "repozytorium", "twoje", "twoich", "wszystko", "dla", "ale", "lub", "czy", "jak",
+    "klikam", "wpisuje", "strona", "pole", "tekst", "powtorzyc", "zrozumialem", "przepraszam",
+    "aktualizacje", "aktualizacja", "terminal", "zamykam", "uruchamiam", "gotowy", "gotowa",
+}
+EN_WORDS = {
+    "the", "is", "are", "was", "done", "opening", "checking", "created", "updated",
+    "closing", "launching", "switching", "clicking", "typing", "error", "not", "found",
+    "ready", "sorry", "please", "repeat", "your", "this", "that", "with", "from",
+}
 
 def pick_voice(text):
     if any(ch in PL_CHARS for ch in text):
         return "pl-PL-ZofiaNeural"
     words = set(re.findall(r"[a-z]+", text.lower()))
     if words & PL_WORDS:
+        return "pl-PL-ZofiaNeural"
+    if words & EN_WORDS:
+        return "en-GB-SoniaNeural"
+    lang = (os.environ.get("LANG") or os.environ.get("LC_ALL") or "").lower()
+    if lang.startswith("pl"):
         return "pl-PL-ZofiaNeural"
     return "en-GB-SoniaNeural"
 
