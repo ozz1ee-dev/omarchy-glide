@@ -54,7 +54,8 @@ Open with **middle-click** on the logo, from the app drawer (**Omarchy Glide Set
 
 - **Omarchy** / **Hyprland (Lua config)** on `x86_64` or `aarch64`
 - Packages: `quickshell`, `grim`, `wtype`, `ydotool`, `imagemagick`, `wl-clipboard`, `mpv`, `pipewire` (`parec`), `python3`
-- Optional: `superwhisper` (auto-detected), `uv tool install edge-tts` (for free multi-language neural TTS)
+- `superwhisper` (required for voice control via `SUPER + G`; CLI mode `omarchy-glide ask "..."` works without it)
+- Optional: `uv tool install edge-tts` (for free multi-language neural TTS)
 - At least one installed CLI agent: `codex`, `opencode`, `claude`, or `agy`
 
 ## Install
